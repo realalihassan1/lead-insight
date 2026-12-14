@@ -1,0 +1,48 @@
+ba# Secrets and environment files
+.env
+.env.*
+!.env.example
+!.env.template
+backend/data/.jwt_secret
+# Fernet key that decrypts saved SMTP passwords — never commit this.
+backend/data/secret.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node.js / Next.js
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Local databases and generated data
+*.db
+*.sqlite
+*.sqlite3
+
+# Overture Maps regional extracts (large; rebuild with backend/scripts/overture_extract.py)
+backend/data/overture/
+
+# Generated exports (keep the exporter source module)
+backend/exports/*.xlsx
+backend/exports/*.csv
+backend/exports/*.xls
+!backend/exports/.gitkeep
+
+# Local operating system files
+.DS_Store
+Thumbs.db
+
+# Editor / local tooling
+.vscode/
+backend/package-lock.json
+
+# Playwright browser binaries (installed locally)
+backend/.playwright-browsers/

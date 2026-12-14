@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Onexa Website Collector</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <div class="brand"><div><strong>Onexa</strong><small>Directory Website Collector</small></div></div>
+      <p class="notice">Reads firm-card “View Website” links visible on the current page only. It does not sign in, bypass CAPTCHAs, or access hidden listings. Pagination is not automatic. Reload the extension and directory tab after updates.</p>
+      <div id="active-tab" class="active-tab">Checking active tab…</div>
+      <button id="collect" type="button">Extract Websites</button>
+      <div id="status" role="status" aria-live="polite">Ready to inspect this page.</div>
+      <section id="summary" hidden>
+        <div class="counts"><span><b id="cards">0</b> firm cards</span><span><b id="eligible">0</b> homepages</span><span><b id="duplicates">0</b> duplicates</span><span><b id="rejected">0</b> excluded</span></div>
+        <ul id="results"></ul>
+        <details id="exclusion-details" hidden><summary>Why links were excluded</summary><ul id="exclusion-reasons"></ul></details>
+        <button id="copy" class="secondary" type="button">Copy all website URLs</button>
+      </section>
+      <small class="footnote">Directory permission and official-site attribution are not verified automatically. Review every URL in Onexa before use.</small>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

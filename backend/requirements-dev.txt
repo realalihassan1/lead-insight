@@ -1,0 +1,4 @@
+-r requirements.txt
+# Tests use only the standard library (unittest + urllib);
+# pytest is optional but gives nicer output.
+pytest>=8,<9

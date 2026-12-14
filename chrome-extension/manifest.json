@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Onexa Directory Website Collector",
+  "version": "1.0.0",
+  "description": "Collect visible business website links from an open directory page for review in Onexa CRM.",
+  "permissions": ["activeTab", "scripting", "clipboardWrite"],
+  "action": {
+    "default_title": "Collect business websites",
+    "default_popup": "popup.html"
+  }
+}

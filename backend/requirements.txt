@@ -1,0 +1,21 @@
+# Original dependencies (Streamlit removed — see legacy-streamlit/requirements.txt)
+pandas>=2.2,<3
+openpyxl>=3.1,<4
+requests>=2.32,<3
+beautifulsoup4>=4.12,<5
+python-dotenv>=1.0,<2
+google-genai>=1.30,<2
+
+# FastAPI backend
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+pydantic>=2.7,<3
+
+# Encrypting saved SMTP passwords (already installed via google-auth; listed explicitly)
+cryptography>=42
+
+# Auth uses stdlib scrypt and HMAC JWTs; no additional auth package needed.
+
+# Permitted browser-based directory adapters
+playwright>=1.48,<2
+duckdb>=1.1,<2

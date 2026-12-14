@@ -1,0 +1,8 @@
+{
+  "_comment": "ONEXA service matching terms. These identify business context that may indicate a possible use case; they do not establish that a prospect has a problem or needs the service.",
+  "1": ["customer inquiries", "support requests", "business assistant", "AI agent", "AI assistant", "language model application", "LLM application", "AI integration"],
+  "2": ["repetitive workflow", "manual data entry", "email workflow", "CRM process", "business process", "workflow automation", "API integration", "operations automation"],
+  "3": ["internal business system", "custom business application", "database application", "REST API", "internal tool", "management system", "software integration"],
+  "4": ["business website", "company website", "website redesign", "web application", "online booking", "online ordering", "responsive website", "digital presence"],
+  "5": ["document processing", "AI-powered CRM", "RAG application", "business data", "data-driven application", "intelligent document", "AI software integration"]
+}

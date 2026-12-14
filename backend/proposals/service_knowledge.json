@@ -1,0 +1,60 @@
+{
+  "_comment": "Active ONEXA business knowledge used by qualification and email prompts. Keep service IDs synchronized with proposals.json and proposal_keywords.json. Do not represent a possible use case as a verified prospect problem.",
+  "company": {
+    "name": "ONEXA",
+    "summary": "ONEXA is an AI & Automation and Software Development company that helps businesses transform ideas and processes into intelligent digital solutions.",
+    "how_we_work": "We first understand the business context and stated requirements, then recommend and scope only a relevant solution. Potential fit is not proof that a business has a problem or needs a service.",
+    "good_fit_signals": [
+      "Verified evidence of a customer-service, workflow, software, website, or document-processing goal",
+      "A stated software or integration requirement that maps to an active ONEXA service"
+    ],
+    "poor_fit_signals": [
+      "Evidence indicates no fit to any active ONEXA service",
+      "Insufficient information to identify the business or support a relevant use case"
+    ],
+    "services": [
+      "AI Agents & Intelligent Automation",
+      "Business Process Automation",
+      "Custom Software Development",
+      "Web Development & Full-Stack Development",
+      "AI-Powered Business Solutions"
+    ]
+  },
+  "email_rules": [
+    "Represent ONEXA and only the five services in the active ONEXA service catalog.",
+    "Understand the business from supplied evidence before suggesting a service.",
+    "Distinguish verified facts, reasonable possibilities, and unknowns. Never invent recipient facts or operational problems.",
+    "Do not assume a business needs AI, automation, a website, a CRM, or custom software.",
+    "Recommend one primary service, and mention another only when evidence supports it.",
+    "Describe realistic potential benefits without guaranteeing outcomes, savings, delivery dates, or performance.",
+    "Do not mention or offer architectural design, building design, CAD drafting, structural engineering, or any legacy company's services.",
+    "For a researched prospect, explain the observed fact or clearly label a possible use case as a possibility. For a manual introduction, do not imply research was performed."
+  ],
+  "services": {
+    "1": {
+      "prospect_types": ["Businesses with a defined customer-support or staff-assistance use case", "Organizations seeking an AI assistant for a documented workflow"],
+      "use_cases": ["AI-powered agents", "Intelligent business assistants", "LLM-powered applications", "Custom AI integrations"],
+      "cautions": ["Confirm the use case, data, safeguards, and system integration requirements; do not assume automation is appropriate."]
+    },
+    "2": {
+      "prospect_types": ["Businesses with documented repetitive workflows", "Teams seeking CRM, email, data-processing, or API workflow improvements"],
+      "use_cases": ["Workflow automation", "Repetitive task automation", "CRM and email automation", "API integrations", "Business process optimization"],
+      "cautions": ["Do not claim a process is manual or inefficient without evidence; scope depends on existing systems and process details."]
+    },
+    "3": {
+      "prospect_types": ["Businesses with a defined software requirement", "Teams seeking internal tools or software integrations"],
+      "use_cases": ["Custom business applications", "Backend and REST API development", "Database-driven applications", "Business management systems", "Software integrations"],
+      "cautions": ["Do not invent requirements or claim an existing system is inadequate; confirm users, workflows, and constraints."]
+    },
+    "4": {
+      "prospect_types": ["Businesses seeking a website or web application", "Organizations with an evidenced website modernization goal"],
+      "use_cases": ["Business websites", "Responsive web applications", "Full-stack development", "Website redesign and modernization"],
+      "cautions": ["Do not claim the business lacks a website or needs redesign unless supported by observed evidence or their stated goals."]
+    },
+    "5": {
+      "prospect_types": ["Businesses with a suitable, evidenced AI application or document-processing need", "Teams seeking to add AI capabilities to existing software"],
+      "use_cases": ["AI-powered CRM systems", "Intelligent document processing", "RAG applications", "Data-driven AI applications", "AI integrations"],
+      "cautions": ["Confirm data availability, access controls, privacy, and retrieval quality; do not promise AI accuracy or infer need from industry alone."]
+    }
+  }
+}

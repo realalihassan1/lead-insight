@@ -1,0 +1,50 @@
+{
+  "total_proposals": 5,
+  "proposals": [
+    {
+      "id": 1,
+      "category": "AI Agents & Intelligent Automation",
+      "subject": "A practical AI assistant for your business",
+      "salutation": "Hello,",
+      "body": "ONEXA builds AI-powered agents and intelligent assistants that can support clearly defined business workflows. We first understand the process and available systems, then scope an appropriate AI integration or application.\n\nPotential solutions include:\n- AI-powered business assistants and agents\n- LLM-powered applications and custom integrations\n- AI workflow automation for supported tasks\n\nAny recommendation depends on the business's actual workflow, data, and requirements.",
+      "sign_off": "Best regards,",
+      "signature": "ONEXA"
+    },
+    {
+      "id": 2,
+      "category": "Business Process Automation",
+      "subject": "Workflow automation for your business operations",
+      "salutation": "Hello,",
+      "body": "ONEXA helps businesses map and improve identified workflows, then automate appropriate repetitive tasks through APIs and software integrations.\n\nPotential scope includes:\n- Workflow and repetitive task automation\n- CRM, email, and data-processing automation\n- API-based integrations and process optimization\n\nWe confirm scope and feasibility after understanding the current process and systems.",
+      "sign_off": "Best regards,",
+      "signature": "ONEXA"
+    },
+    {
+      "id": 3,
+      "category": "Custom Software Development",
+      "subject": "Custom software for a defined business need",
+      "salutation": "Hello,",
+      "body": "ONEXA develops custom business software around documented requirements and existing workflows.\n\nPotential scope includes:\n- Business applications and internal tools\n- Backend services, REST APIs, and database-driven applications\n- Software integrations and business management systems\n\nThe best approach depends on the confirmed requirements, users, and existing technology.",
+      "sign_off": "Best regards,",
+      "signature": "ONEXA"
+    },
+    {
+      "id": 4,
+      "category": "Web Development & Full-Stack Development",
+      "subject": "Web development for your business",
+      "salutation": "Hello,",
+      "body": "ONEXA builds and modernizes business websites and web applications, with responsive frontend and backend development.\n\nPotential scope includes:\n- Professional business websites and responsive redesigns\n- Custom web applications and full-stack solutions\n- Frontend, backend, and integration work\n\nA recommendation is based on the business's current digital presence and stated goals; it does not assume a site or feature is missing.",
+      "sign_off": "Best regards,",
+      "signature": "ONEXA"
+    },
+    {
+      "id": 5,
+      "category": "AI-Powered Business Solutions",
+      "subject": "An AI solution scoped to a real business process",
+      "salutation": "Hello,",
+      "body": "ONEXA develops AI-powered business tools based on identified needs, available data, and existing systems.\n\nPotential scope includes:\n- AI-enabled CRM and business applications\n- Intelligent document processing and data-driven tools\n- Retrieval-augmented generation (RAG) applications and AI integrations\n\nWe would first confirm the use case, source data, privacy requirements, and expected outcomes before recommending a solution.",
+      "sign_off": "Best regards,",
+      "signature": "ONEXA"
+    }
+  ]
+}

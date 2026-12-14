@@ -1,0 +1,28 @@
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      # Inside the container the paths are fixed; data is kept in volumes.
+      DATABASE_PATH: /app/data/leads.db
+      EXPORT_DIR: /app/exports
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,https://onexacrm.fineestimating.com
+    ports:
+      # Local-only host binding; API uses application-level authentication.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./backend/data:/app/data
+      - ./backend/exports:/app/exports
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Browser-facing URL, not the backend container's internal DNS name.
+        NEXT_PUBLIC_API_BASE_URL: https://cubix-crm-1.onrender.com
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
