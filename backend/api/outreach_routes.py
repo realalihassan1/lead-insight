@@ -365,7 +365,8 @@ def campaigns_queue(period: str = Query("24h", pattern="^(hour|24h|month|all)$")
         "totals": {
             "campaigns": len(items),
             "active": sum(1 for c in items if odb._campaign_is_active(c)),
-            "queued": sum(int(c.get("jobs_pending") or 0) + (1 if c.get("execution_status") == "PENDING" else 0) for c in items),
+            "queued": sum(max(0, int(c.get("jobs_pending") or 0) - int(c.get("jobs_retrying") or 0)) + (1 if c.get("execution_status") == "PENDING" else 0) for c in items),
+            "retrying": sum(int(c.get("jobs_retrying") or 0) for c in items),
             "processing": sum(int(c.get("jobs_processing") or 0) + (1 if c.get("execution_status") == "PROCESSING" else 0) for c in items),
             "processed": sum(int(c.get("processed") or 0) for c in items),
             "accepted": sum(int(c.get("accepted") or 0) for c in items),
@@ -413,7 +414,7 @@ def campaign_pause(cid: str, req: CampaignPauseIn):
     campaign = odb.get_campaign(cid)
     if not campaign:
         raise HTTPException(404, "Campaign not found.")
-    if campaign.get("cancelled") or campaign.get("status") in ("COMPLETED", "COMPLETED_WITH_ERRORS"):
+    if campaign.get("cancelled") or campaign.get("status") in ("COMPLETED", "COMPLETED_WITH_ERRORS", "FAILED"):
         raise HTTPException(409, "This campaign is no longer active.")
     return odb.pause_campaign(cid, req.reason or "Paused by user.")
 

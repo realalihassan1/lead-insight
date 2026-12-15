@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import logging
+import math
 import threading
 import time
 import uuid
@@ -13,6 +14,7 @@ import outreach
 from config import app_settings
 from config.settings import settings
 from database import outreach_db as odb
+from mailer import accounts
 from utils.helpers import now_iso
 
 POLL_SECONDS = max(0.5, float(os.getenv("CAMPAIGN_QUEUE_POLL_SECONDS", "2")))
@@ -34,6 +36,22 @@ def _parse_time(value):
         return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except (TypeError, ValueError):
         return _utcnow()
+
+
+def _retry_delay_for_block(reason, account_row):
+    """Schedule quota/cooldown retries at their next valid sending window."""
+    text = str(reason or "").casefold()
+    until = (account_row or {}).get("cooldown_until")
+    if "paused until" in text and until:
+        return max(1, math.ceil((_parse_time(until) - _utcnow()).total_seconds()))
+    if "daily limit reached" in text:
+        reset = _parse_time(accounts.next_daily_reset_at())
+        return max(1, math.ceil((reset - _utcnow()).total_seconds()))
+    if until:
+        remaining = (_parse_time(until) - _utcnow()).total_seconds()
+        if remaining > 0:
+            return max(1, math.ceil(remaining))
+    return 24 * 3600
 
 
 def start_workers():
@@ -211,11 +229,10 @@ def _process(job):
                 odb.finish_queue_job(job_id, token, "CANCELLED", reason)
                 return
             if "limit reached" in reason.lower() or "paused until" in reason.lower():
-                # The provider/account/global cap is temporary; retain the job and
-                # try again the next day after quota reset/cooldown.
+                # Keep the job durable and retry exactly when its shared quota
+                # or account cooldown next permits sending.
                 cooldown = odb.account_row(draft.get("sender_account_id")) or {}
-                until = cooldown.get("cooldown_until")
-                seconds = max(60, int((_parse_time(until) - _utcnow()).total_seconds())) if until else 24 * 3600
+                seconds = _retry_delay_for_block(reason, cooldown)
                 odb.finish_queue_job(job_id, token, "RETRYING", reason, retry_after=seconds)
             else:
                 if row and row.get("retryable"):

@@ -90,6 +90,16 @@ def _day_start_iso():
     return n.replace(hour=0, minute=0, second=0, microsecond=0).isoformat(timespec="seconds")
 
 
+def next_daily_reset_at(now=None):
+    """Return the next UTC midnight, which starts a fresh daily send window."""
+    current = now or _utcnow()
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current = current.astimezone(timezone.utc)
+    return (current.replace(hour=0, minute=0, second=0, microsecond=0)
+            + timedelta(days=1)).isoformat(timespec="seconds")
+
+
 def _env_configured():
     return bool(settings.smtp_host and settings.smtp_username and settings.smtp_password)
 

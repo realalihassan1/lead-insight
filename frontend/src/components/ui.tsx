@@ -116,6 +116,11 @@ export function Alert({
 }
 
 const statusColors: Record<string, string> = {
+  RUNNING: "bg-sky-50 text-sky-700 ring-sky-600/20",
+  QUEUED: "bg-amber-50 text-amber-700 ring-amber-600/20",
+  PREPARING: "bg-sky-50 text-sky-700 ring-sky-600/20",
+  COMPLETED: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  COMPLETED_WITH_ERRORS: "bg-amber-50 text-amber-700 ring-amber-600/20",
   QUALIFIED: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   READY: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   REVIEW: "bg-amber-50 text-amber-700 ring-amber-600/20",

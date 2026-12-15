@@ -669,7 +669,7 @@ def finish_campaign_execution(cid, token, status, error=""):
             current = c.execute("SELECT paused FROM campaigns WHERE id=?", (cid,)).fetchone()
             campaign_status = "PAUSED" if current and current["paused"] else "QUEUED"
         elif final == "FAILED":
-            campaign_status = "COMPLETED_WITH_ERRORS"
+            campaign_status = "FAILED"
         else:
             counts = c.execute(
                 "SELECT status,COUNT(*) AS n FROM email_drafts WHERE campaign_id=? GROUP BY status", (cid,)
@@ -827,7 +827,7 @@ def claim_queue_job():
         row = c.execute(
             """SELECT q.* FROM campaign_queue_jobs q JOIN campaigns p ON p.id=q.campaign_id
                WHERE q.status IN ('PENDING','RETRYING') AND q.available_at <= ?
-                 AND p.paused=0 AND COALESCE(p.cancelled,0)=0
+                 AND p.paused=0 AND COALESCE(p.cancelled,0)=0 AND COALESCE(p.status,'')!='FAILED'
                ORDER BY COALESCE(p.last_send_claim_at,'') ASC,q.available_at,q.id LIMIT 1""", (now,),
         ).fetchone()
         if not row:
@@ -883,7 +883,19 @@ def finish_queue_job(job_id, claim_token, status, error="", accepted=False, retr
             if paused["paused"]:
                 c.execute("UPDATE campaigns SET status='PAUSED' WHERE id=?", (cid,))
             elif remaining:
-                c.execute("UPDATE campaigns SET status='RUNNING' WHERE id=?", (cid,))
+                processing = c.execute(
+                    "SELECT COUNT(*) FROM campaign_queue_jobs WHERE campaign_id=? AND status='PROCESSING'",
+                    (cid,),
+                ).fetchone()[0]
+                preparing = c.execute(
+                    "SELECT 1 FROM campaign_execution_jobs WHERE campaign_id=? AND status IN ('PENDING','PROCESSING') LIMIT 1",
+                    (cid,),
+                ).fetchone()
+                # Future-dated retries are still active work, but nothing is
+                # currently being sent. Keep the campaign queued until a
+                # worker can claim them instead of displaying a false RUNNING.
+                status = "RUNNING" if processing else "PREPARING" if preparing else "QUEUED"
+                c.execute("UPDATE campaigns SET status=?,completed_at=NULL WHERE id=?", (status, cid))
             else:
                 failed = c.execute("SELECT COUNT(*) FROM campaign_queue_jobs WHERE campaign_id=? AND status='FAILED'", (cid,)).fetchone()[0]
                 c.execute("UPDATE campaigns SET status=?,completed_at=? WHERE id=?",
@@ -1003,6 +1015,9 @@ def campaign_queue_overview():
         (SELECT COUNT(*) FROM email_drafts d WHERE d.campaign_id=c.id AND d.status IN ('DRAFT','AWAITING_REVIEW')) AS drafts_review,
         (SELECT COUNT(*) FROM campaign_queue_jobs q WHERE q.campaign_id=c.id) AS jobs_total,
         (SELECT COUNT(*) FROM campaign_queue_jobs q WHERE q.campaign_id=c.id AND q.status IN ('PENDING','RETRYING')) AS jobs_pending,
+        (SELECT COUNT(*) FROM campaign_queue_jobs q WHERE q.campaign_id=c.id AND q.status='RETRYING') AS jobs_retrying,
+        (SELECT MIN(q.available_at) FROM campaign_queue_jobs q WHERE q.campaign_id=c.id AND q.status='RETRYING') AS next_retry_at,
+        (SELECT q.error FROM campaign_queue_jobs q WHERE q.campaign_id=c.id AND q.status='RETRYING' ORDER BY q.available_at,q.id LIMIT 1) AS next_retry_reason,
         (SELECT COUNT(*) FROM campaign_queue_jobs q WHERE q.campaign_id=c.id AND q.status='PROCESSING') AS jobs_processing,
         (SELECT COUNT(*) FROM campaign_queue_jobs q WHERE q.campaign_id=c.id AND q.status='ACCEPTED') AS accepted,
         (SELECT COUNT(*) FROM campaign_queue_jobs q WHERE q.campaign_id=c.id AND q.status='DRY_RUN') AS dry_run,
@@ -1014,6 +1029,12 @@ def campaign_queue_overview():
         c["paused"] = bool(c.get("paused"))
         c["cancelled"] = bool(c.get("cancelled"))
         c["processed"] = int(c["accepted"] or 0) + int(c["dry_run"] or 0) + int(c["failed"] or 0) + int(c["cancelled_jobs"] or 0)
+        if (c.get("status") == "RUNNING" and c.get("execution_status") not in ("PENDING", "PROCESSING")
+                and c["jobs_retrying"] > 0
+                and c["jobs_processing"] == 0 and not c["paused"] and not c["cancelled"]):
+            # Correct the display for old campaigns that were left RUNNING
+            # when their only remaining recipients were future-dated retries.
+            c["status"] = "QUEUED"
         if c["execution_status"] in ("PENDING", "PROCESSING"):
             c["processed"] = int(c["generation_processed"] or 0)
             c["progress"] = round(100 * c["processed"] / c["generation_total"]) if c["generation_total"] else 0

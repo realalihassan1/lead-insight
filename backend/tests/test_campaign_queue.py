@@ -1,6 +1,7 @@
 """Queue safety tests; all send execution uses a fake and never contacts SMTP."""
 
 import threading
+import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,7 @@ from unittest.mock import patch
 import campaign_queue
 import database.db as db
 from database import outreach_db as odb
+from mailer import accounts
 
 
 class CampaignQueueTests(unittest.TestCase):
@@ -23,7 +25,7 @@ class CampaignQueueTests(unittest.TestCase):
         db.DB = self.previous_db
         self.temp.cleanup()
 
-    def add_draft(self, email="person@example.org", cid=None):
+    def add_draft(self, email="person@example.org", cid=None, sender_account_id=None):
         return odb.create_draft({
             "recipient_email": email,
             "recipient_name": "Test Person",
@@ -32,6 +34,7 @@ class CampaignQueueTests(unittest.TestCase):
             "body": "Test body",
             "status": odb.APPROVED,
             "campaign_id": cid or self.campaign["id"],
+            "sender_account_id": sender_account_id,
             "source": "template",
         })
 
@@ -346,6 +349,92 @@ class CampaignQueueTests(unittest.TestCase):
         detail = odb.campaign_queue_detail(self.campaign["id"])
         self.assertEqual(detail["jobs"][0]["status"], "RETRYING")
         self.assertEqual(detail["jobs"][0]["attempts"], 1)
+        self.assertEqual(detail["status"], "QUEUED")
+        self.assertEqual(detail["jobs_retrying"], 1)
+        self.assertEqual(detail["next_retry_at"], detail["jobs"][0]["available_at"])
+        self.assertEqual(detail["progress"], 0)
+        with odb.con() as c:
+            c.execute("UPDATE campaigns SET status='RUNNING' WHERE id=?", (self.campaign["id"],))
+            c.commit()
+        # Existing campaigns recorded by older code get an accurate read-time status too.
+        self.assertEqual(odb.campaign_queue_detail(self.campaign["id"])["status"], "QUEUED")
+
+    def test_daily_limit_retries_at_utc_reset_and_worker_resumes_once(self):
+        draft = self.add_draft(sender_account_id=71)
+        reset_at = accounts.next_daily_reset_at()
+        odb.queue_campaign(self.campaign["id"], dry_run=False)
+        job = odb.claim_queue_job()
+        blocked = {"results": [], "skipped": [{"draft_id": draft["id"],
+                    "reason": "Sending account: Daily limit reached (7 today)."}]}
+        with patch.object(campaign_queue.outreach, "send_drafts", return_value=blocked):
+            campaign_queue._process(job)
+
+        detail = odb.campaign_queue_detail(self.campaign["id"])
+        self.assertEqual(detail["jobs"][0]["status"], "RETRYING")
+        self.assertEqual(detail["jobs"][0]["available_at"], reset_at)
+        self.assertEqual(detail["next_retry_at"], reset_at)
+        self.assertIn("Daily limit reached", detail["next_retry_reason"])
+        self.assertEqual(detail["status"], "QUEUED")
+        self.assertEqual(detail["progress"], 0)
+
+        # Scheduled retries persist across recovery and become claimable at the window.
+        odb.recover_queue_jobs()
+        with odb.con() as c:
+            c.execute("UPDATE campaign_queue_jobs SET available_at='2000-01-01T00:00:00+00:00' WHERE id=?", (job["id"],))
+            c.commit()
+        sent = {"results": [{"draft_id": draft["id"], "status": "SENT"}], "skipped": []}
+        send_calls = []
+
+        def fake_send(draft_ids, dry_run):
+            send_calls.append((list(draft_ids), dry_run))
+            return sent
+
+        campaign_queue._stop.clear()
+        worker = threading.Thread(target=campaign_queue._worker, daemon=True)
+        try:
+            with patch.object(campaign_queue.outreach, "send_drafts", side_effect=fake_send), \
+                    patch.object(odb, "reserve_send_slot", return_value={"token": "test-lease", "send_at": "2000-01-01T00:00:00+00:00"}), \
+                    patch.object(odb, "release_send_slot"):
+                worker.start()
+                deadline = time.monotonic() + 3
+                while time.monotonic() < deadline:
+                    current = odb.campaign_queue_detail(self.campaign["id"])
+                    if current["accepted"] == 1:
+                        break
+                    time.sleep(0.02)
+        finally:
+            campaign_queue._stop.set()
+            worker.join(timeout=2)
+        detail = odb.campaign_queue_detail(self.campaign["id"])
+        self.assertEqual(send_calls, [([draft["id"]], False)])
+        self.assertEqual(detail["accepted"], 1)
+        self.assertEqual(detail["status"], "COMPLETED")
+        self.assertIsNone(odb.claim_queue_job())
+
+    def test_daily_limit_in_separate_campaigns_shares_the_same_reset_time(self):
+        second = odb.create_campaign("Other account campaign", kind="bulk")
+        first_draft = self.add_draft("first@shared.test", sender_account_id=72)
+        second_draft = self.add_draft("second@shared.test", cid=second["id"], sender_account_id=72)
+        fixed_reset = "2099-01-02T00:00:00+00:00"
+        for cid, draft in ((self.campaign["id"], first_draft), (second["id"], second_draft)):
+            odb.queue_campaign(cid, dry_run=False)
+            job = odb.claim_queue_job()
+            blocked = {"results": [], "skipped": [{"draft_id": draft["id"],
+                        "reason": "Sending account: Daily limit reached (7 today)."}]}
+            with patch.object(campaign_queue.accounts, "next_daily_reset_at", return_value=fixed_reset), \
+                    patch.object(campaign_queue.outreach, "send_drafts", return_value=blocked):
+                campaign_queue._process(job)
+        self.assertEqual(odb.campaign_queue_detail(self.campaign["id"])["next_retry_at"], fixed_reset)
+        self.assertEqual(odb.campaign_queue_detail(second["id"])["next_retry_at"], fixed_reset)
+
+    def test_campaign_preparation_failure_has_failed_campaign_status(self):
+        campaign = odb.create_campaign_execution("Generation failure", {
+            "lead_ids": [], "campaign_name": "Generation failure", "recipient_type": "auto",
+        })
+        job = odb.claim_campaign_execution()
+        self.assertEqual(job["campaign_id"], campaign["id"])
+        odb.finish_campaign_execution(campaign["id"], job["claim_token"], "FAILED", "Test campaign-level failure.")
+        self.assertEqual(odb.get_campaign(campaign["id"])["status"], "FAILED")
 
     def test_crash_recovery_requeues_unsent_draft_but_never_replays_sending(self):
         first = self.add_draft("safe@example.org")

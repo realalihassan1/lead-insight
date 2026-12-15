@@ -1824,6 +1824,8 @@ class T10Workflows(unittest.TestCase):
             c.execute("UPDATE campaigns SET status='COMPLETED',created_at=? WHERE id=?", ((now - timedelta(hours=2)).isoformat(), recent["id"]))
             c.execute("UPDATE campaigns SET status='RUNNING',created_at=? WHERE id=?", ((now - timedelta(days=45)).isoformat(), old_active["id"]))
             c.execute("UPDATE campaigns SET status='COMPLETED',created_at=? WHERE id=?", ((now - timedelta(days=45)).isoformat(), old_done["id"]))
+            c.execute("INSERT INTO campaign_execution_jobs(campaign_id,payload,status,created_at,updated_at) VALUES(?, '{}', 'PROCESSING', ?, ?)",
+                      (old_active["id"], now.isoformat(), now.isoformat()))
             c.commit()
         queue_items = odb.campaign_queue_overview()
         old_active_row = next(c for c in queue_items if c["id"] == old_active["id"])

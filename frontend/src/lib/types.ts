@@ -454,6 +454,7 @@ export interface CampaignQueueJob {
   attempts: number;
   created_at: string;
   updated_at: string;
+  available_at: string;
   claimed_at: string | null;
   accepted_at: string | null;
   error: string | null;
@@ -476,6 +477,9 @@ export interface CampaignQueueItem {
   pause_reason?: string;
   jobs_total: number;
   jobs_pending: number;
+  jobs_retrying: number;
+  next_retry_at?: string | null;
+  next_retry_reason?: string | null;
   jobs_processing: number;
   accepted: number;
   delivered: number;
@@ -503,6 +507,7 @@ export interface CampaignQueueResponse {
     campaigns: number;
     active: number;
     queued: number;
+    retrying: number;
     processing: number;
     processed: number;
     accepted: number;
